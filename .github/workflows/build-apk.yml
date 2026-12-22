@@ -1,38 +1,37 @@
-name: Build FAROUK AI APK
-
+name: Build FAROUK AI Offline APK
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
-
+permissions:
+  contents: read
+  actions: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Extract project
-        run: unzip FAROUK_AI_Android_Build_Package.zip
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Extract offline project
+        run: unzip -o FAROUK_AI_Offline_Package.zip -d .
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
-
-      - name: Prepare Android
-        working-directory: farouk_ai_phase2
+      - name: Generate Android platform files
+        working-directory: farouk_ai_offline
         run: flutter create --platforms=android --org com.faroukai .
-
-      - name: Install dependencies
-        working-directory: farouk_ai_phase2
+      - name: Set Android requirements
+        working-directory: farouk_ai_offline
+        run: |
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 26/' android/app/build.gradle.kts
+          sed -i 's/ndkVersion = flutter.ndkVersion/ndkVersion = "27.0.12077973"/' android/app/build.gradle.kts
+      - name: Get packages
+        working-directory: farouk_ai_offline
         run: flutter pub get
-
-      - name: Build APK
-        working-directory: farouk_ai_phase2
+      - name: Build release APK
+        working-directory: farouk_ai_offline
         run: flutter build apk --release
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: FAROUK-AI-APK
-          path: farouk_ai_phase2/build/app/outputs/flutter-apk/app-release.apk
+          name: FAROUK-AI-OFFLINE-APK
+          path: farouk_ai_offline/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
