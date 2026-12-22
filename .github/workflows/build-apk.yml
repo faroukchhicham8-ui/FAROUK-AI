@@ -1,0 +1,38 @@
+name: Build FAROUK AI APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract project
+        run: unzip FAROUK_AI_Android_Build_Package.zip
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Prepare Android
+        working-directory: farouk_ai_phase2
+        run: flutter create --platforms=android --org com.faroukai .
+
+      - name: Install dependencies
+        working-directory: farouk_ai_phase2
+        run: flutter pub get
+
+      - name: Build APK
+        working-directory: farouk_ai_phase2
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FAROUK-AI-APK
+          path: farouk_ai_phase2/build/app/outputs/flutter-apk/app-release.apk
